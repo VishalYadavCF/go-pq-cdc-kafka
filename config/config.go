@@ -9,6 +9,74 @@ import (
 	"github.com/segmentio/kafka-go"
 )
 
+// ClickHouse holds all configuration for the ClickHouse sink.
+type ClickHouse struct {
+	// Addr is the list of ClickHouse server addresses (host:port).
+	Addr []string `yaml:"addr"`
+	// Database is the ClickHouse database name.
+	Database string `yaml:"database"`
+	// Username is the ClickHouse user.
+	Username string `yaml:"username"`
+	// Password is the ClickHouse password.
+	Password string `yaml:"password"`
+
+	// TableTableMapping maps a fully-qualified PostgreSQL table (schema.table) to
+	// the destination ClickHouse table name.  When empty, every replicated table is
+	// forwarded and the handler receives the raw PostgreSQL name.
+	TableTableMapping map[string]string `yaml:"tableTableMapping"`
+
+	// ProducerBatchSize is the maximum number of rows buffered before a forced flush.
+	// Defaults to 10 000.
+	ProducerBatchSize int `yaml:"producerBatchSize"`
+	// ProducerBatchTickerDuration is the maximum time between two flushes.
+	// Defaults to 10 s.
+	ProducerBatchTickerDuration time.Duration `yaml:"producerBatchTickerDuration"`
+
+	// MaxOpenConns / MaxIdleConns tune the connection pool.
+	MaxOpenConns int `yaml:"maxOpenConns"`
+	MaxIdleConns int `yaml:"maxIdleConns"`
+
+	// DialTimeout is the timeout for establishing a new ClickHouse connection.
+	// Defaults to 10 s.
+	DialTimeout time.Duration `yaml:"dialTimeout"`
+
+	// Compression selects the wire-level compression: "lz4", "zstd", or "" (none).
+	Compression string `yaml:"compression"`
+	// TLSEnable wraps the connection in TLS.
+	TLSEnable bool `yaml:"tlsEnable"`
+	// Debug enables verbose driver-level logging.
+	Debug bool `yaml:"debug"`
+}
+
+// ClickHouseConnector is the top-level configuration object passed to NewClickHouseConnector.
+type ClickHouseConnector struct {
+	CDC        config.Config
+	ClickHouse ClickHouse `yaml:"clickhouse" mapstructure:"clickhouse"`
+}
+
+// SetDefault fills in zero-value ClickHouse config fields with sensible defaults.
+func (c *ClickHouseConnector) SetDefault() {
+	if c.ClickHouse.ProducerBatchSize == 0 {
+		c.ClickHouse.ProducerBatchSize = 10_000
+	}
+
+	if c.ClickHouse.ProducerBatchTickerDuration == 0 {
+		c.ClickHouse.ProducerBatchTickerDuration = 10 * time.Second
+	}
+
+	if c.ClickHouse.MaxOpenConns == 0 {
+		c.ClickHouse.MaxOpenConns = 5
+	}
+
+	if c.ClickHouse.MaxIdleConns == 0 {
+		c.ClickHouse.MaxIdleConns = 5
+	}
+
+	if c.ClickHouse.DialTimeout == 0 {
+		c.ClickHouse.DialTimeout = 10 * time.Second
+	}
+}
+
 type Kafka struct {
 	ProducerBatchBytes          string            `yaml:"producerBatchBytes"`
 	TableTopicMapping           map[string]string `yaml:"tableTopicMapping"`
